@@ -1,4 +1,5 @@
 import { UploadForm } from "@/components/upload-form";
+import logo from "@assets/TAA_Solid_Landscape_Transparent_Logo_1764994840383.png";
 
 export default function Home() {
   return (
@@ -6,12 +7,12 @@ export default function Home() {
       <div className="w-full max-w-md space-y-8">
         {/* Header Section */}
         <div className="flex flex-col items-center">
-          {/* Logo Container - White Box with rounded corners */}
-          <div className="bg-white rounded-xl p-4 mb-8 shadow-lg w-[280px] flex items-center justify-center">
+          {/* Logo Container - Removed white background as requested */}
+          <div className="mb-8 flex items-center justify-center w-full">
             <img 
-              src="/attached_assets/TAA_Solid_Landscape_Transparent_Logo_1764994840383.png" 
+              src={logo} 
               alt="The Audacious Agency" 
-              className="h-16 w-auto object-contain"
+              className="h-20 w-auto object-contain"
             />
           </div>
         </div>
