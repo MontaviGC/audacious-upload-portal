@@ -49,7 +49,7 @@ export function FileUploader({ onFilesChange, disabled }: FileUploaderProps) {
       <div
         {...getRootProps()}
         className={cn(
-          "relative border-2 border-dashed rounded-lg p-6 transition-all duration-200 ease-in-out cursor-pointer group bg-transparent",
+          "relative border-2 border-dashed rounded-lg p-4 transition-all duration-200 ease-in-out cursor-pointer group bg-transparent",
           "hover:border-primary/50",
           isDragActive ? "border-primary bg-primary/5" : "border-muted-foreground/25",
           disabled && "opacity-50 cursor-not-allowed hover:border-muted-foreground/25"

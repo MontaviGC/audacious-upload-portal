@@ -8,11 +8,11 @@ export default function Home() {
         {/* Header Section */}
         <div className="flex flex-col items-center">
           {/* Logo Container - Removed white background as requested */}
-          <div className="mb-8 flex items-center justify-center w-full">
+          <div className="mb-4 flex items-center justify-center w-full">
             <img 
               src={logo} 
               alt="The Audacious Agency" 
-              className="h-20 w-auto object-contain"
+              className="h-14 w-auto object-contain"
             />
           </div>
         </div>
