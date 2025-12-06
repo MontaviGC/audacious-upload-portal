@@ -15,6 +15,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label"; // Use standard Label for non-form-field labels
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { FileUploader } from "./file-uploader";
 import { useToast } from "@/hooks/use-toast";
@@ -132,7 +133,7 @@ export function UploadForm() {
             />
 
             <div className="space-y-3">
-              <FormLabel className="text-white font-medium">Upload Files *</FormLabel>
+              <Label className="text-white font-medium text-sm">Upload Files *</Label>
               <FileUploader 
                 onFilesChange={setFiles} 
                 disabled={isSubmitting} 
