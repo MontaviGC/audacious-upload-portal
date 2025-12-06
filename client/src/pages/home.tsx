@@ -11,7 +11,7 @@ export default function Home() {
             <img 
               src="/attached_assets/TAA_Solid_Landscape_Transparent_Logo_1764994840383.png" 
               alt="The Audacious Agency" 
-              className="h-12 w-auto object-contain"
+              className="h-16 w-auto object-contain"
             />
           </div>
         </div>

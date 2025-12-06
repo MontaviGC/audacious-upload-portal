@@ -15,7 +15,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label"; // Use standard Label for non-form-field labels
+import { Label } from "@/components/ui/label"; 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { FileUploader } from "./file-uploader";
 import { useToast } from "@/hooks/use-toast";
@@ -105,7 +105,7 @@ export function UploadForm() {
                   <FormControl>
                     <Input 
                       placeholder="" 
-                      className="bg-input border-transparent focus-visible:ring-primary h-12 rounded-md text-white placeholder:text-muted-foreground/50" 
+                      className="bg-input border-primary/50 focus-visible:ring-primary h-12 rounded-md text-white placeholder:text-muted-foreground/50" 
                       {...field} 
                     />
                   </FormControl>
@@ -123,7 +123,7 @@ export function UploadForm() {
                   <FormControl>
                     <Input 
                       placeholder="" 
-                      className="bg-input border-transparent focus-visible:ring-primary h-12 rounded-md text-white placeholder:text-muted-foreground/50" 
+                      className="bg-input border-primary/50 focus-visible:ring-primary h-12 rounded-md text-white placeholder:text-muted-foreground/50" 
                       {...field} 
                     />
                   </FormControl>

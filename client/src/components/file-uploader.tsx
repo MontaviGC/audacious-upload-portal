@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { useDropzone } from "react-dropzone";
-import { Upload, X, File as FileIcon, CheckCircle2, Image as ImageIcon } from "lucide-react";
+import { Upload, X, File as FileIcon, CheckCircle2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Progress } from "@/components/ui/progress";
 
@@ -49,16 +49,16 @@ export function FileUploader({ onFilesChange, disabled }: FileUploaderProps) {
       <div
         {...getRootProps()}
         className={cn(
-          "relative border-2 border-dashed rounded-lg p-10 transition-all duration-200 ease-in-out cursor-pointer group bg-transparent",
+          "relative border-2 border-dashed rounded-lg p-6 transition-all duration-200 ease-in-out cursor-pointer group bg-transparent",
           "hover:border-primary/50",
           isDragActive ? "border-primary bg-primary/5" : "border-muted-foreground/25",
           disabled && "opacity-50 cursor-not-allowed hover:border-muted-foreground/25"
         )}
       >
         <input {...getInputProps()} />
-        <div className="flex flex-col items-center justify-center text-center space-y-3">
-          <div className="text-muted-foreground group-hover:text-primary transition-colors">
-            <ImageIcon className="w-8 h-8 opacity-50" />
+        <div className="flex flex-col items-center justify-center text-center space-y-2">
+          <div className="text-muted-foreground group-hover:text-primary transition-colors mb-1">
+            <Upload className="w-6 h-6 opacity-70" />
           </div>
           <div className="space-y-1">
             <p className="text-sm font-medium text-primary group-hover:text-primary/80">
