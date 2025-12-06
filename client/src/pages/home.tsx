@@ -4,11 +4,11 @@ import logo from "@assets/TAA_Solid_Landscape_Transparent_Logo_1764994840383.png
 export default function Home() {
   return (
     <div className="min-h-screen bg-background flex flex-col items-center justify-center py-12 px-4 sm:px-6 lg:px-8 font-sans">
-      <div className="w-full max-w-md space-y-8">
+      <div className="w-full max-w-md space-y-2">
         {/* Header Section */}
         <div className="flex flex-col items-center">
           {/* Logo Container - Removed white background as requested */}
-          <div className="mb-4 flex items-center justify-center w-full">
+          <div className="flex items-center justify-center w-full py-2">
             <img 
               src={logo} 
               alt="The Audacious Agency" 
