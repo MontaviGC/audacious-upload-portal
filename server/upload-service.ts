@@ -1,143 +1,135 @@
 import { getGoogleDriveClient, getGoogleSheetClient, getGmailClient } from './google-clients';
 import type { UploadFormData } from '@shared/schema';
-import type multer from 'multer';
 import { Readable } from 'stream';
 
+interface UploadedFile {
+  originalname: string;
+  mimetype: string;
+  buffer: Buffer;
+}
+
+const ROOT_FOLDER_ID = '1lPc04xYy4-XvQQJWP7L6tnMlJUBL6zfj';
 const SPREADSHEET_ID = '1Q79J8dKbtWEWXj9Fm3qsbPDfv-BYTkTlDSJha-vkEq8';
 const AGENCY_EMAIL = 'admin@theaudaciousagency.com';
-const ROOT_FOLDER_NAME = 'Audacious Agency Client Uploads';
-
-let cachedRootFolderId: string | null = null;
 
 export async function processUpload(
   formData: UploadFormData,
-  files: multer.File[]
+  files: UploadedFile[]
 ) {
   const { businessName, email } = formData;
 
-  const businessFolderId = await createFolderStructure(businessName);
+  const { businessFolderId, assetsFolderId } = await createFolderStructure(businessName);
   
-  const assetsFolderId = await findSubfolder(businessFolderId, `${businessName} Assets`);
+  const fileNames = files.map(f => f.originalname);
   
-  const uploadedFileIds = await uploadFilesToDrive(files, assetsFolderId!);
+  await uploadFilesToDrive(files, assetsFolderId);
   
-  await shareFolder(businessFolderId, email);
+  await shareAssetsFolder(assetsFolderId, email);
   
-  await logToGoogleSheets(businessName, email, files.length);
+  const assetsFolderUrl = `https://drive.google.com/drive/folders/${assetsFolderId}`;
   
-  await sendNotificationEmails(businessName, email, businessFolderId, files.length);
+  await logToGoogleSheets(businessName, email, fileNames, assetsFolderUrl);
+  
+  await sendNotificationEmails(businessName, email, assetsFolderUrl, fileNames);
 
   return {
-    folderId: businessFolderId,
-    folderUrl: `https://drive.google.com/drive/folders/${businessFolderId}`,
-    uploadedFiles: uploadedFileIds.length
+    folderId: assetsFolderId,
+    folderUrl: assetsFolderUrl,
+    uploadedFiles: files.length,
+    businessName: businessName
   };
 }
 
-async function getOrCreateRootFolder(): Promise<string> {
-  if (cachedRootFolderId) {
-    return cachedRootFolderId;
-  }
+export async function sendLinkToTeamMember(
+  teamMemberEmail: string,
+  businessName: string,
+  folderUrl: string
+): Promise<void> {
+  const gmail = await getGmailClient();
 
-  const drive = await getGoogleDriveClient();
+  const emailContent = createEmailMessage(
+    teamMemberEmail,
+    `Client Upload Folder Shared - ${businessName}`,
+    `Hi there,
 
-  const searchResponse = await drive.files.list({
-    q: `name='${ROOT_FOLDER_NAME}' and mimeType='application/vnd.google-apps.folder' and trashed=false`,
-    fields: 'files(id, name)',
-    spaces: 'drive'
-  });
+A team member has shared a client upload folder with you.
 
-  if (searchResponse.data.files && searchResponse.data.files.length > 0) {
-    cachedRootFolderId = searchResponse.data.files[0].id!;
-    return cachedRootFolderId;
-  }
+Business Name: ${businessName}
+Folder Link: ${folderUrl}
 
-  const createResponse = await drive.files.create({
+Best regards,
+The Audacious Agency`
+  );
+
+  await gmail.users.messages.send({
+    userId: 'me',
     requestBody: {
-      name: ROOT_FOLDER_NAME,
-      mimeType: 'application/vnd.google-apps.folder'
-    },
-    fields: 'id'
+      raw: emailContent
+    }
   });
-
-  cachedRootFolderId = createResponse.data.id!;
-  return cachedRootFolderId;
 }
 
-async function createFolderStructure(businessName: string): Promise<string> {
+async function createFolderStructure(businessName: string): Promise<{ businessFolderId: string; assetsFolderId: string }> {
   const drive = await getGoogleDriveClient();
-  const rootFolderId = await getOrCreateRootFolder();
   
-  const businessFolderMetadata = {
-    name: `${businessName} Folder`,
-    mimeType: 'application/vnd.google-apps.folder',
-    parents: [rootFolderId]
-  };
-
   const businessFolderResponse = await drive.files.create({
-    requestBody: businessFolderMetadata,
-    fields: 'id'
+    requestBody: {
+      name: `${businessName} Folder`,
+      mimeType: 'application/vnd.google-apps.folder',
+      parents: [ROOT_FOLDER_ID]
+    },
+    fields: 'id',
+    supportsAllDrives: true
   });
 
   const businessFolderId = businessFolderResponse.data.id!;
 
-  const subfolders = [
+  const subfolderNames = [
     `${businessName} Assets`,
     'Approach',
     'Articles',
     'Awards'
   ];
 
-  await Promise.all(
-    subfolders.map(folderName =>
-      drive.files.create({
-        requestBody: {
-          name: folderName,
-          mimeType: 'application/vnd.google-apps.folder',
-          parents: [businessFolderId]
-        },
-        fields: 'id'
-      })
-    )
+  const subfolderPromises = subfolderNames.map(folderName =>
+    drive.files.create({
+      requestBody: {
+        name: folderName,
+        mimeType: 'application/vnd.google-apps.folder',
+        parents: [businessFolderId]
+      },
+      fields: 'id, name',
+      supportsAllDrives: true
+    })
   );
 
-  return businessFolderId;
-}
-
-async function findSubfolder(parentFolderId: string, folderName: string): Promise<string | null> {
-  const drive = await getGoogleDriveClient();
+  const subfolderResults = await Promise.all(subfolderPromises);
   
-  const response = await drive.files.list({
-    q: `name='${folderName}' and '${parentFolderId}' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false`,
-    fields: 'files(id, name)',
-    spaces: 'drive'
-  });
+  const assetsFolder = subfolderResults.find(r => r.data.name === `${businessName} Assets`);
+  const assetsFolderId = assetsFolder?.data.id!;
 
-  return response.data.files?.[0]?.id || null;
+  return { businessFolderId, assetsFolderId };
 }
 
 async function uploadFilesToDrive(
-  files: multer.File[],
+  files: UploadedFile[],
   folderId: string
 ): Promise<string[]> {
   const drive = await getGoogleDriveClient();
   const uploadedIds: string[] = [];
 
   for (const file of files) {
-    const fileMetadata = {
-      name: file.originalname,
-      parents: [folderId]
-    };
-
-    const media = {
-      mimeType: file.mimetype,
-      body: Readable.from(file.buffer)
-    };
-
     const response = await drive.files.create({
-      requestBody: fileMetadata,
-      media: media,
-      fields: 'id'
+      requestBody: {
+        name: file.originalname,
+        parents: [folderId]
+      },
+      media: {
+        mimeType: file.mimetype,
+        body: Readable.from(file.buffer)
+      },
+      fields: 'id',
+      supportsAllDrives: true
     });
 
     if (response.data.id) {
@@ -148,16 +140,17 @@ async function uploadFilesToDrive(
   return uploadedIds;
 }
 
-async function shareFolder(folderId: string, email: string): Promise<void> {
+async function shareAssetsFolder(assetsFolderId: string, email: string): Promise<void> {
   const drive = await getGoogleDriveClient();
 
   await drive.permissions.create({
-    fileId: folderId,
+    fileId: assetsFolderId,
     requestBody: {
       type: 'user',
       role: 'writer',
       emailAddress: email
     },
+    supportsAllDrives: true,
     sendNotificationEmail: false
   });
 }
@@ -165,17 +158,20 @@ async function shareFolder(folderId: string, email: string): Promise<void> {
 async function logToGoogleSheets(
   businessName: string,
   email: string,
-  fileCount: number
+  fileNames: string[],
+  folderUrl: string
 ): Promise<void> {
   const sheets = await getGoogleSheetClient();
 
   const timestamp = new Date().toISOString();
+  const fileNamesStr = fileNames.join(', ');
+  const numberOfFiles = fileNames.length;
   
-  const values = [[timestamp, businessName, email, fileCount]];
+  const values = [[timestamp, businessName, email, fileNamesStr, folderUrl, numberOfFiles]];
 
   await sheets.spreadsheets.values.append({
     spreadsheetId: SPREADSHEET_ID,
-    range: 'Sheet1!A:D',
+    range: 'Sheet1!A:F',
     valueInputOption: 'USER_ENTERED',
     requestBody: {
       values
@@ -185,38 +181,62 @@ async function logToGoogleSheets(
 
 async function sendNotificationEmails(
   businessName: string,
-  email: string,
-  folderId: string,
-  fileCount: number
+  clientEmail: string,
+  folderUrl: string,
+  fileNames: string[]
 ): Promise<void> {
   const gmail = await getGmailClient();
-  const folderUrl = `https://drive.google.com/drive/folders/${folderId}`;
 
   const agencyEmailContent = createEmailMessage(
     AGENCY_EMAIL,
-    'New Client Upload Portal Submission',
-    `A new client has submitted files through the upload portal.\n\nBusiness Name: ${businessName}\nEmail: ${email}\nFiles Uploaded: ${fileCount}\n\nFolder: ${folderUrl}`
+    `New Client Upload - ${businessName}`,
+    `A new client has submitted files through the upload portal.
+
+Business Name: ${businessName}
+Email: ${clientEmail}
+Files Uploaded: ${fileNames.length}
+File Names: ${fileNames.join(', ')}
+
+Folder: ${folderUrl}`
   );
 
-  await gmail.users.messages.send({
-    userId: 'me',
-    requestBody: {
-      raw: agencyEmailContent
-    }
-  });
+  try {
+    await gmail.users.messages.send({
+      userId: 'me',
+      requestBody: {
+        raw: agencyEmailContent
+      }
+    });
+  } catch (error) {
+    console.error('Failed to send agency email:', error);
+  }
 
   const clientEmailContent = createEmailMessage(
-    email,
-    `Your Upload Folder is Ready - ${businessName}`,
-    `Hello!\n\nThank you for submitting your files. Your dedicated folder has been created and is ready to access.\n\nFolder Link: ${folderUrl}\n\nYou can upload additional files directly to this folder at any time.\n\nBest regards,\nThe Audacious Agency`
+    clientEmail,
+    `Your Audacious Upload Folder is Ready - ${businessName}`,
+    `Hi there,
+
+Thank you for submitting your files.
+Your dedicated folder has been created and is ready to access.
+
+Folder Link: ${folderUrl}
+
+You can upload additional files directly to this folder at any time.
+
+Best regards,
+The Audacious Agency`
   );
 
-  await gmail.users.messages.send({
-    userId: 'me',
-    requestBody: {
-      raw: clientEmailContent
-    }
-  });
+  try {
+    await gmail.users.messages.send({
+      userId: 'me',
+      requestBody: {
+        raw: clientEmailContent
+      }
+    });
+  } catch (error) {
+    console.error('Failed to send client email:', error);
+  }
 }
 
 function createEmailMessage(to: string, subject: string, body: string): string {
