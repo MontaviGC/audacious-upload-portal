@@ -50,10 +50,43 @@ export function UploadForm() {
     }
 
     setIsSubmitting(true);
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 2000));
-    setIsSubmitting(false);
-    setIsSuccess(true);
+
+    try {
+      const formData = new FormData();
+      formData.append("businessName", values.businessName);
+      formData.append("email", values.email);
+      
+      files.forEach((file) => {
+        formData.append("files", file);
+      });
+
+      const response = await fetch("/api/upload", {
+        method: "POST",
+        body: formData,
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || "Upload failed");
+      }
+
+      const result = await response.json();
+      
+      setIsSubmitting(false);
+      setIsSuccess(true);
+      
+      toast({
+        title: "Upload successful!",
+        description: `Your folder has been created and shared with ${values.email}`,
+      });
+    } catch (error) {
+      setIsSubmitting(false);
+      toast({
+        variant: "destructive",
+        title: "Upload failed",
+        description: error instanceof Error ? error.message : "An error occurred during upload",
+      });
+    }
   }
 
   const resetForm = () => {
