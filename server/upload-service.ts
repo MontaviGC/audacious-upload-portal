@@ -253,7 +253,6 @@ The Audacious Agency`
 function createEmailMessage(to: string, subject: string, body: string): string {
   const message = [
     `To: ${to}`,
-    'From: "Audacious Client Portal" <noreply@audacious.com>',
     'Content-Type: text/plain; charset=utf-8',
     'MIME-Version: 1.0',
     `Subject: ${subject}`,
