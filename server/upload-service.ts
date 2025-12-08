@@ -74,7 +74,7 @@ async function createFolderStructure(businessName: string): Promise<{ businessFo
   
   const businessFolderResponse = await drive.files.create({
     requestBody: {
-      name: `${businessName} Folder`,
+      name: businessName,
       mimeType: 'application/vnd.google-apps.folder',
       parents: [ROOT_FOLDER_ID]
     },
@@ -253,6 +253,7 @@ The Audacious Agency`
 function createEmailMessage(to: string, subject: string, body: string): string {
   const message = [
     `To: ${to}`,
+    'From: "Audacious Client Portal" <noreply@audacious.com>',
     'Content-Type: text/plain; charset=utf-8',
     'MIME-Version: 1.0',
     `Subject: ${subject}`,
