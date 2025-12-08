@@ -16,3 +16,10 @@ export const insertUserSchema = createInsertSchema(users).pick({
 
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
+
+export const uploadFormSchema = z.object({
+  businessName: z.string().min(2, "Business name is required"),
+  email: z.string().email("Please enter a valid email address"),
+});
+
+export type UploadFormData = z.infer<typeof uploadFormSchema>;
