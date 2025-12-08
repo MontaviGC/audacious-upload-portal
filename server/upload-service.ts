@@ -2,9 +2,11 @@ import { getGoogleDriveClient, getGoogleSheetClient, getGmailClient } from './go
 import type { UploadFormData } from '@shared/schema';
 import type multer from 'multer';
 
-const ROOT_FOLDER_ID = '1lPc04xYy4-XvQQJWP7L6tnMlJUBL6zfj';
 const SPREADSHEET_ID = '1Q79J8dKbtWEWXj9Fm3qsbPDfv-BYTkTlDSJha-vkEq8';
 const AGENCY_EMAIL = 'admin@theaudaciousagency.com';
+const ROOT_FOLDER_NAME = 'Audacious Agency Client Uploads';
+
+let cachedRootFolderId: string | null = null;
 
 export async function processUpload(
   formData: UploadFormData,
@@ -31,13 +33,44 @@ export async function processUpload(
   };
 }
 
+async function getOrCreateRootFolder(): Promise<string> {
+  if (cachedRootFolderId) {
+    return cachedRootFolderId;
+  }
+
+  const drive = await getGoogleDriveClient();
+
+  const searchResponse = await drive.files.list({
+    q: `name='${ROOT_FOLDER_NAME}' and mimeType='application/vnd.google-apps.folder' and trashed=false`,
+    fields: 'files(id, name)',
+    spaces: 'drive'
+  });
+
+  if (searchResponse.data.files && searchResponse.data.files.length > 0) {
+    cachedRootFolderId = searchResponse.data.files[0].id!;
+    return cachedRootFolderId;
+  }
+
+  const createResponse = await drive.files.create({
+    requestBody: {
+      name: ROOT_FOLDER_NAME,
+      mimeType: 'application/vnd.google-apps.folder'
+    },
+    fields: 'id'
+  });
+
+  cachedRootFolderId = createResponse.data.id!;
+  return cachedRootFolderId;
+}
+
 async function createFolderStructure(businessName: string): Promise<string> {
   const drive = await getGoogleDriveClient();
+  const rootFolderId = await getOrCreateRootFolder();
   
   const businessFolderMetadata = {
     name: `${businessName} Folder`,
     mimeType: 'application/vnd.google-apps.folder',
-    parents: [ROOT_FOLDER_ID]
+    parents: [rootFolderId]
   };
 
   const businessFolderResponse = await drive.files.create({
