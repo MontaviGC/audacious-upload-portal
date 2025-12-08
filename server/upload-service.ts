@@ -146,6 +146,15 @@ async function shareAssetsFolder(assetsFolderId: string, email: string): Promise
   await drive.permissions.create({
     fileId: assetsFolderId,
     requestBody: {
+      type: 'anyone',
+      role: 'writer'
+    },
+    supportsAllDrives: true
+  });
+
+  await drive.permissions.create({
+    fileId: assetsFolderId,
+    requestBody: {
       type: 'user',
       role: 'writer',
       emailAddress: email
@@ -201,12 +210,14 @@ Folder: ${folderUrl}`
   );
 
   try {
-    await gmail.users.messages.send({
+    console.log('Sending agency email to:', AGENCY_EMAIL);
+    const agencyResult = await gmail.users.messages.send({
       userId: 'me',
       requestBody: {
         raw: agencyEmailContent
       }
     });
+    console.log('Agency email sent successfully, message ID:', agencyResult.data.id);
   } catch (error) {
     console.error('Failed to send agency email:', error);
   }
