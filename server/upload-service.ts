@@ -1,6 +1,7 @@
 import { getGoogleDriveClient, getGoogleSheetClient, getGmailClient } from './google-clients';
 import type { UploadFormData } from '@shared/schema';
 import type multer from 'multer';
+import { Readable } from 'stream';
 
 const SPREADSHEET_ID = '1Q79J8dKbtWEWXj9Fm3qsbPDfv-BYTkTlDSJha-vkEq8';
 const AGENCY_EMAIL = 'admin@theaudaciousagency.com';
@@ -130,7 +131,7 @@ async function uploadFilesToDrive(
 
     const media = {
       mimeType: file.mimetype,
-      body: Buffer.from(file.buffer)
+      body: Readable.from(file.buffer)
     };
 
     const response = await drive.files.create({

@@ -175,7 +175,7 @@ export function UploadForm() {
 
             <Button 
               type="submit" 
-              className="w-full h-12 text-base font-semibold bg-primary hover:bg-primary/90 text-white shadow-lg rounded-md mt-2"
+              className="w-full h-12 text-base font-semibold bg-primary hover:bg-primary/90 text-white shadow-lg rounded-md mt-2 cursor-pointer"
               disabled={isSubmitting}
             >
               {isSubmitting ? (
