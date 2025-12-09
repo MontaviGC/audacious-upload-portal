@@ -196,33 +196,7 @@ async function sendNotificationEmails(
 ): Promise<void> {
   const gmail = await getGmailClient();
 
-  const agencyEmailContent = createEmailMessage(
-    AGENCY_EMAIL,
-    `New Client Upload - ${businessName}`,
-    `A new client has submitted files through the upload portal.
-
-Business Name: ${businessName}
-Email: ${clientEmail}
-Files Uploaded: ${fileNames.length}
-File Names: ${fileNames.join(', ')}
-
-Folder: ${folderUrl}`
-  );
-
-  try {
-    console.log('Sending agency email to:', AGENCY_EMAIL);
-    const agencyResult = await gmail.users.messages.send({
-      userId: 'me',
-      requestBody: {
-        raw: agencyEmailContent
-      }
-    });
-    console.log('Agency email sent successfully, message ID:', agencyResult.data.id);
-  } catch (error) {
-    console.error('Failed to send agency email:', error);
-  }
-
-  const clientEmailContent = createEmailMessage(
+  const emailContent = createEmailMessage(
     clientEmail,
     `Your Audacious Upload Folder is Ready - ${businessName}`,
     `Hi there,
@@ -230,35 +204,49 @@ Folder: ${folderUrl}`
 Thank you for submitting your files.
 Your dedicated folder has been created and is ready to access.
 
+Business Name: ${businessName}
+Files Uploaded: ${fileNames.length}
+File Names: ${fileNames.join(', ')}
+
 Folder Link: ${folderUrl}
 
 You can upload additional files directly to this folder at any time.
 
 Best regards,
-The Audacious Agency`
+The Audacious Agency`,
+    AGENCY_EMAIL
   );
 
   try {
-    await gmail.users.messages.send({
+    console.log('Sending notification email to:', clientEmail, 'CC:', AGENCY_EMAIL);
+    const result = await gmail.users.messages.send({
       userId: 'me',
       requestBody: {
-        raw: clientEmailContent
+        raw: emailContent
       }
     });
+    console.log('Notification email sent successfully, message ID:', result.data.id);
   } catch (error) {
-    console.error('Failed to send client email:', error);
+    console.error('Failed to send notification email:', error);
   }
 }
 
-function createEmailMessage(to: string, subject: string, body: string): string {
-  const message = [
+function createEmailMessage(to: string, subject: string, body: string, cc?: string): string {
+  const headers = [
     `To: ${to}`,
+  ];
+  
+  if (cc) {
+    headers.push(`Cc: ${cc}`);
+  }
+  
+  headers.push(
     'Content-Type: text/plain; charset=utf-8',
     'MIME-Version: 1.0',
-    `Subject: ${subject}`,
-    '',
-    body
-  ].join('\n');
+    `Subject: ${subject}`
+  );
+  
+  const message = [...headers, '', body].join('\n');
 
   return Buffer.from(message).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
